@@ -1,0 +1,5 @@
+{
+ "id":"./","name":"Drone — pulmapeli","short_name":"Drone-peli","description":"Paikanna kuusi kadonnutta droonia. Yhden pelaajan päättelypeli.",
+ "lang":"fi","start_url":"./","scope":"./","display":"standalone","background_color":"#f4f4ed","theme_color":"#203f38",
+ "icons":[{"src":"../icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"../icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]
+}
