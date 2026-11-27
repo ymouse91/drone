@@ -6,7 +6,7 @@
  const coord=id=>String.fromCharCode(65+id%12)+(Math.floor(id/12)+1);
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const portalArt='<g fill="none" stroke="#7546a0" stroke-width="2.5"><ellipse rx="10" ry="15"/><ellipse rx="6" ry="10"/></g><path fill="#7546a0" d="M12 7L20 0 12-7V-2H6V2H12ZM-12-7L-20 0-12 7V2H-6V-2H-12Z"/>';
- const droneArt=LandmarkIcons.drones.find(d=>d.key==='sininen_drooni').art;
+ const droneArt=LandmarkIcons.drones.find(d=>d.key==='punainen_drooni').art;
  const droneIcon=`<svg viewBox="-52 -52 104 104" aria-hidden="true">${droneArt}</svg>`;
  let reports=[],state=null,filter='easy',worker=null,generationToken=0,generationTimeout=null,asking=false,focusCell=0;
  let settings={patterns:true};
