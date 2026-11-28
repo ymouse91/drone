@@ -3,3 +3,10 @@ qa/
 __pycache__/
 .DS_Store
 Thumbs.db
+/scripts/
+/luonnokset/
+/tulosteet/
+/test-output/
+*.cjs
+*.pdf
+*.docx
