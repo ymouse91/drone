@@ -41,12 +41,12 @@
    }
    if(c.id===s.marker)overlays.push(`<circle class="marker-highlight" cx="${x}" cy="${y-2}" r="24"/>`);
    return `<g class="${interactive?'cell-button':''}" data-cell="${c.id}" ${interactive?`role="button" tabindex="${c.id===focusCell?0:-1}" aria-label="${esc(labelText)}"`:`role="img" aria-label="${esc(labelText)}" aria-disabled="true"`}>
-    <polygon class="cell-shape" points="${points}" fill="${blocked?'#fff':Game.colors[card.terrain[c.id]]}"/>
+    <polygon class="cell-shape" points="${points}" fill="${Game.colors[card.terrain[c.id]]}"/>
     ${TerrainArt.svg(card.terrain[c.id],x,y,1.65)}
     ${m?`<g class="map-marker ${c.id===s.marker?'muted':''}" data-marker="${m.id}" transform="translate(${x},${y-2})"><circle class="map-marker-bg" r="23"/>${Game.markerShape(m.s,m.color)}</g>`:''}
     ${blocked?`<g class="map-block" transform="translate(${x-21},${y-10})"><rect width="42" height="21" rx="3" fill="url(#no-fly)" stroke="#203f38" stroke-width="1.2"/></g>`:''}
     ${portal?`<g class="map-portal" transform="translate(${x},${y-2})"><circle r="23" fill="white" fill-opacity=".94"/>${portalArt}</g>`:''}
-    <text class="cell-label" x="${x}" y="${y+25}" text-anchor="middle" font-size="11" font-weight="650" fill="${!blocked&&card.terrain[c.id]===0?'#fff':'#172e27'}">${coord(c.id)}</text></g>`;
+    <text class="cell-label" x="${x}" y="${y+25}" text-anchor="middle" font-size="11" font-weight="650" fill="${card.terrain[c.id]===0?'#fff':'#172e27'}">${coord(c.id)}</text></g>`;
   }).join('');
   $('board').innerHTML='<defs><pattern id="no-fly" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="13" height="13" fill="#ed9d31"/><rect width="6" height="13" fill="#203f38"/></pattern></defs>'+cells+`<g class="cell-overlay" aria-hidden="true">${overlays.join('')}</g>`;
   $('board').classList.toggle('patterns-off',!settings.patterns);
