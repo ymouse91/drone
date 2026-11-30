@@ -2,7 +2,7 @@
  'use strict';
  const $=id=>document.getElementById(id),M=DroneSoloModel,STORE='drone-solo-v1',SETTINGS='drone-solo-settings-v1';
  const levels=['easy','normal','challenging','expert'];
- const levelDescriptions={easy:'Ei lentokieltoalueita eikä portaaleja.',normal:'Neljä lentokieltoaluetta.',challenging:'Neljä lentokieltoaluetta ja vaativampia viestejä.',expert:'Neljä lentokieltoaluetta ja yksi portaalipari.'};
+ const levelDescriptions={easy:'Ei lentokieltoalueita eikä tunneleita.',normal:'Neljä lentokieltoaluetta.',challenging:'Neljä lentokieltoaluetta ja vaativampia viestejä.',expert:'Neljä lentokieltoaluetta ja yksi tunneli.'};
  const coord=id=>String.fromCharCode(65+id%12)+(Math.floor(id/12)+1);
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const portalArt='<g fill="none" stroke="#7546a0" stroke-width="2.5"><ellipse rx="10" ry="15"/><ellipse rx="6" ry="10"/></g><path fill="#7546a0" d="M12 7L20 0 12-7V-2H6V2H12ZM-12-7L-20 0-12 7V2H-6V-2H-12Z"/>';
@@ -34,19 +34,19 @@
   const cells=Game.cells.map(c=>{
    const x=12+Math.sqrt(3)*32/2+c.c*Math.sqrt(3)*32+(c.r%2)*Math.sqrt(3)*16,y=44+c.r*48;
    const points=polygon(x,y),m=card.landmarks.find(m=>m.id===c.id),blocked=blocks.has(c.id),portal=portals.includes(c.id);
-   const labelText=`${coord(c.id)}, ${Game.terrains[card.terrain[c.id]]}${m?', '+Game.markerName(m.s,m.color):''}${blocked?', lentokieltoalue':portal?', portaali':''}`;
+   const labelText=`${coord(c.id)}, ${Game.terrains[card.terrain[c.id]]}${m?', '+Game.markerName(m.s,m.color):''}${blocked?', lentokieltoalue':portal?', tunnelin suuaukko':''}`;
    const interactive=!blocked&&!portal;
    if(c.id===target){
     overlays.push(`<polygon class="highlight ${s.outcome==='solved'?'found':''} ${s.feedback&&s.phase==='running'?'rejected':''}" points="${points}"/><g class="drone-on-map" transform="translate(${x},${y-2}) scale(.47)">${droneArt}</g>`);
    }
    if(c.id===s.marker)overlays.push(`<circle class="marker-highlight" cx="${x}" cy="${y-2}" r="24"/>`);
    return `<g class="${interactive?'cell-button':''}" data-cell="${c.id}" ${interactive?`role="button" tabindex="${c.id===focusCell?0:-1}" aria-label="${esc(labelText)}"`:`role="img" aria-label="${esc(labelText)}" aria-disabled="true"`}>
-    <polygon class="cell-shape" points="${points}" fill="${Game.colors[card.terrain[c.id]]}"/>
+    <polygon class="cell-shape" points="${points}" fill="${blocked?'#fff':Game.colors[card.terrain[c.id]]}"/>
     ${TerrainArt.svg(card.terrain[c.id],x,y,1.65)}
     ${m?`<g class="map-marker ${c.id===s.marker?'muted':''}" data-marker="${m.id}" transform="translate(${x},${y-2})"><circle class="map-marker-bg" r="23"/>${Game.markerShape(m.s,m.color)}</g>`:''}
     ${blocked?`<g class="map-block" transform="translate(${x-21},${y-10})"><rect width="42" height="21" rx="3" fill="url(#no-fly)" stroke="#203f38" stroke-width="1.2"/></g>`:''}
     ${portal?`<g class="map-portal" transform="translate(${x},${y-2})"><circle r="23" fill="white" fill-opacity=".94"/>${portalArt}</g>`:''}
-    <text class="cell-label" x="${x}" y="${y+25}" text-anchor="middle" font-size="11" font-weight="650" fill="${card.terrain[c.id]===0?'#fff':'#172e27'}">${coord(c.id)}</text></g>`;
+    <text class="cell-label" x="${x}" y="${y+25}" text-anchor="middle" font-size="11" font-weight="650" fill="${!blocked&&card.terrain[c.id]===0?'#fff':'#172e27'}">${coord(c.id)}</text></g>`;
   }).join('');
   $('board').innerHTML='<defs><pattern id="no-fly" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="13" height="13" fill="#ed9d31"/><rect width="6" height="13" fill="#203f38"/></pattern></defs>'+cells+`<g class="cell-overlay" aria-hidden="true">${overlays.join('')}</g>`;
   $('board').classList.toggle('patterns-off',!settings.patterns);
@@ -68,7 +68,13 @@
   }
   $('messages').innerHTML=t.clueIds.map(n=>{
    const c=CardData.catalog[n-1],clickable=t.kind==='skull'&&s.phase==='running',tag=clickable?'button':'article';
-   return `<${tag} class="message" data-clue="${n}" ${clickable?`type="button" aria-pressed="${s.wrongClue===n}" aria-label="Merkitse viesti ${n} vääräksi"`:s.wrongClue===n?'aria-label="Väärä viesti"':''}><span class="message-number">VIESTI ${String(n).padStart(2,'0')}</span><div class="formula">${c.html}</div><p>${esc(c.text)}</p></${tag}>`;
+   let messageText=c.rule.kind==='neighbor'&&c.rule.op==='eq'&&c.rule.n===0?`Droonin vieressä ei ole ${['vesi','metsä','niitty','kallio'][c.rule.t]}ruutua.`:c.text;
+   if(c.rule.kind==='distance'&&c.rule.ref.kind==='terrain'){
+    const r=c.rule,terrain=['vesi','metsä','niitty','kallio'][r.ref.t];
+    const amount=['nolla','yksi','kaksi','kolme','neljä','viisi','kuusi','seitsemän','kahdeksan','yhdeksän','kymmenen'][r.n]??r.n;
+    messageText=`Lähimpään ${terrain}ruutuun on droonista ${{le:'enintään',gt:'yli',eq:'tasan'}[r.op]} ${amount} ${r.n===1?'askel':'askelta'}.`;
+   }
+   return `<${tag} class="message" data-clue="${n}" ${clickable?`type="button" aria-pressed="${s.wrongClue===n}" aria-label="Merkitse viesti ${n} vääräksi"`:s.wrongClue===n?'aria-label="Väärä viesti"':''}><span class="message-number">VIESTI ${String(n).padStart(2,'0')}</span><div class="formula">${c.html}</div><p>${esc(messageText)}</p></${tag}>`;
   }).join('');
   if(t.kind==='skull'&&s.phase==='running')$('messages').querySelectorAll('[data-clue]').forEach(el=>el.onclick=()=>{
    s.wrongClue=s.wrongClue===Number(el.dataset.clue)?null:Number(el.dataset.clue);s.feedback='';save();render();
@@ -132,7 +138,7 @@
   $('levels').innerHTML=levels.map(level=>`<button data-level="${level}" style="--level:${CardLevels.rules[level].color}" aria-pressed="${filter===level}">${CardLevels.rules[level].label}</button>`).join('');
   $('levels').querySelectorAll('[data-level]').forEach(el=>el.onclick=()=>{filter=el.dataset.level;renderLibrary();});
   $('level-description').textContent=levelDescriptions[filter];
-  $('report-list').innerHTML=reports.filter(r=>r.level===filter).map(r=>`<button class="report-choice" data-report="${r.reportNumber}" style="--level:${CardLevels.rules[filter].color}" aria-current="${state?.card.reportNumber===r.reportNumber}"><strong>R${r.reportId}</strong><span class="difficulty-score">${Math.round(r.score)}</span><small>6 etsintää${r.portals?.length?' · Portaalipari':r.blocks.length?' · 4 lentokieltoaluetta':' · Ilman lentokieltoalueita'}</small></button>`).join('');
+  $('report-list').innerHTML=reports.filter(r=>r.level===filter).map(r=>`<button class="report-choice" data-report="${r.reportNumber}" style="--level:${CardLevels.rules[filter].color}" aria-current="${state?.card.reportNumber===r.reportNumber}"><strong>R${r.reportId}</strong><span class="difficulty-score">${Math.round(r.score)}</span><small>6 etsintää${r.portals?.length?' · Tunneli':r.blocks.length?' · 4 lentokieltoaluetta':' · Ilman lentokieltoalueita'}</small></button>`).join('');
   $('report-list').querySelectorAll('[data-report]').forEach(el=>el.onclick=async()=>{
    const r=reports.find(r=>r.reportNumber===Number(el.dataset.report));$('library').close();
    if(state?.card.reportNumber===r.reportNumber)return;
@@ -189,6 +195,8 @@
  $('patterns').checked=settings.patterns;$('patterns').onchange=()=>{settings.patterns=$('patterns').checked;saveSettings();if(state)drawMap();};
  $('reload').onclick=()=>location.reload();
  $('help-markers').innerHTML=LandmarkIcons.markers.map(m=>`<span>${Game.marker(m.shape,m.color)}${esc(m.name)}</span>`).join('');
+ $('help-tunnel').innerHTML=`<svg viewBox="-28 -28 56 56">${portalArt}</svg>`;
+ $('help-block').innerHTML='<svg viewBox="0 0 56 40"><defs><pattern id="help-no-fly" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="13" height="13" fill="#ed9d31"/><rect width="6" height="13" fill="#203f38"/></pattern></defs><rect x="7" y="9" width="42" height="21" rx="3" fill="url(#help-no-fly)" stroke="#203f38" stroke-width="1.2"/></svg>';
  $('help-terrains').innerHTML=$('map-legend').innerHTML=Game.terrains.map((name,i)=>`<span>${Game.terrainSymbol(i)}${name}</span>`).join('');
  function showOffline(){$('offline').hidden=navigator.onLine;}addEventListener('online',showOffline);addEventListener('offline',showOffline);showOffline();
  async function prepareOffline(){
@@ -197,7 +205,7 @@
  }
  async function boot(){
   try{
-   const response=await fetch('../raportit_01-24.json');if(!response.ok)throw Error('Raporttiaineisto puuttuu.');
+   const response=await fetch('raportit_01-24.json');if(!response.ok)throw Error('Raporttiaineisto puuttuu.');
    const pack=await response.json();if(pack.reports?.length!==24)throw Error('Raporttiaineisto ei kelpaa.');
    reports=pack.reports;for(const card of reports)M.assertReport(card);
    let saved=null;try{saved=M.restore(JSON.parse(localStorage.getItem(STORE)));}catch{}

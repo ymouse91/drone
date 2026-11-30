@@ -11,12 +11,18 @@ const DroneSoloModel=(()=>{
    (task.kind!=='disappearance'||removable(card,guess.marker)&&guess.marker===task.removedMarkerId)&&
    (task.kind!=='skull'||guess.wrongClue===task.wrongClueId);
  }
+ function landmarkTerrainAllowed(terrain,m){
+  if(m.s===3&&m.color===1)return terrain[m.id]===1;
+  if(m.s===1||m.s===0&&m.color===1)return terrain[m.id]!==0;
+  return true;
+ }
  function assertReport(card){
   if(!card||!Levels.accepts(card,card.level,'mobile')||card.terrain?.length!==120||card.terrain.some(t=>!Number.isInteger(t)||t<0||t>3)||
    card.tasks.some((t,i)=>(t.kind||'normal')!==['normal','normal','normal','normal','disappearance','skull'][i]||!validTarget(card,t.target)||
     !Array.isArray(t.clueIds)||new Set(t.clueIds).size!==t.clueIds.length||t.clueIds.some(n=>!Number.isInteger(n)||n<1||n>68))||
    new Set(card.landmarks.map(m=>m.id)).size!==card.landmarks.length||new Set(card.tasks.map(t=>t.target)).size!==6)throw Error('Raportin tiedot eivät kelpaa peliin.');
-  for(const m of card.landmarks){if(!validTarget(card,m.id)||![0,1,3].includes(m.s)||![0,1].includes(m.color))throw Error('Virheellinen karttamerkki.');}
+  for(const m of card.landmarks){if(!validTarget(card,m.id)||!landmarkTerrainAllowed(card.terrain,m)||![0,1,3].includes(m.s)||![0,1].includes(m.color))throw Error('Virheellinen karttamerkki.');}
+  if((card.portals||[]).some(id=>card.terrain[id]===0))throw Error('Tunnelin suuaukko ei saa olla vedessä.');
   const cart=card.tasks[4],signal=card.tasks[5];
   if(!removable(card,cart.removedMarkerId)||cart.target===cart.removedMarkerId||!signal.clueIds.includes(signal.wrongClueId))throw Error('Virheellinen erikoisetsintä.');
   // Check true/false messages at every supplied solution, including its auxiliary answer.
@@ -44,6 +50,6 @@ const DroneSoloModel=(()=>{
    return next;
   });return state;
  }
- return {validTarget,removable,correct,assertReport,freshSearch,create,restore};
+ return {landmarkTerrainAllowed,validTarget,removable,correct,assertReport,freshSearch,create,restore};
 })();
 if(typeof module!=='undefined')module.exports=DroneSoloModel;

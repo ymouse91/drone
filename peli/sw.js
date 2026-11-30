@@ -1,5 +1,5 @@
-const CACHE='drone-solo-v1.0.4';
-const FILES=['./','index.html','style.css','app.js','model.js','worker.js','manifest.webmanifest','../logo.svg','../icons/icon-192.png','../icons/icon-512.png','../icons/apple-touch-icon.png','../icons/favicon.png','../landmarks.js','../rules.js','../data.js','../levels.js','../difficulty.js','../generator.js','../terrain-art.js','../raportit_01-24.json'];
+const CACHE='drone-solo-v1.1.0';
+const FILES=['./','index.html','style.css','app.js','model.js','worker.js','manifest.webmanifest','../logo.svg','../icons/icon-192.png','../icons/icon-512.png','../icons/apple-touch-icon.png','../icons/favicon.png','../landmarks.js','../rules.js','../data.js','../levels.js','../difficulty.js','../generator.js','../terrain-art.js','raportit_01-24.json'];
 const urls=new Set(FILES.map(file=>new URL(file,self.registration.scope).pathname));
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('drone-solo-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));

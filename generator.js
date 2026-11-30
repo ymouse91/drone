@@ -65,9 +65,9 @@ function selectBlocks(board,rand,anchorTarget,options={}){
  candidates.sort((a,b)=>b.score-a.score);return candidates[0].blocks;
 }
 // Score portal proposals after obstacles, balancing shortcuts and retained detours.
-function selectPortals(board,rand,anchorTarget){
+function selectPortals(board,rand,anchorTarget,options={}){
  const forbidden=new Set([...board.landmarks.map(m=>m.id),...board.blocks,anchorTarget]);
- const free=G.cells.map(c=>c.id).filter(id=>!forbidden.has(id));
+ const free=G.cells.map(c=>c.id).filter(id=>!forbidden.has(id)&&(!options.dryTunnels||board.terrain[id]!==0));
  const base=G.routing({...board,portals:[]}),plain=G.routing({...board,blocks:[],portals:[]});
  let best=null,bestScore=-Infinity;
  for(let trial=0;trial<12;trial++){
@@ -127,7 +127,8 @@ const difficulty=typeof module!=='undefined'?require('./difficulty.js'):CardDiff
 const levels=typeof module!=='undefined'?require('./levels.js'):CardLevels;
 options={...options};const level=options.portals?'expert':options.level||'normal';options.portals=level==='expert';if(level==='easy')options.blocks=[];if(!levels.rules[level])throw Error('Tuntematon vaikeustaso.');
 const catalog=data.catalog;
-const active=catalog,all=Array.from({length:120},(_,i)=>i),UNIVERSE=(1n<<120n)-1n;
+let active=catalog;
+const all=Array.from({length:120},(_,i)=>i),UNIVERSE=(1n<<120n)-1n;
 let state=seed>>>0;const rand=n=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return Math.floor(state/4294967296*n)};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const coord=i=>String.fromCharCode(65+i%12)+(1+Math.floor(i/12));
@@ -206,10 +207,17 @@ function removal(board,original,used){
   }
  }return null;
 }
+// Opt-in app placement; the printed game's generation keeps its existing rules.
+function landmarkTerrainAllowed(ref,id){
+ if(!options.realisticLandmarks)return true;
+ if(ref.shape===3&&ref.color===1)return data.terrain[id]===1;
+ if(ref.shape===1||ref.shape===0&&ref.color===1)return data.terrain[id]!==0;
+ return true;
+}
 function layout(anchor){
  const clue=catalog[anchor-1],target=keyable[rand(keyable.length)],r=clue.rule;
  const occupied=new Set(),landmarks=[];
- function add(ref,choices){const available=choices.filter(i=>!occupied.has(i)&&!blocked.has(i));if(!available.length)return false;const id=available[rand(available.length)];occupied.add(id);landmarks.push({s:ref.shape,color:ref.color,id});return true}
+ function add(ref,choices){const available=choices.filter(i=>!occupied.has(i)&&!blocked.has(i)&&landmarkTerrainAllowed(ref,i));if(!available.length)return false;const id=available[rand(available.length)];occupied.add(id);landmarks.push({s:ref.shape,color:ref.color,id});return true}
  const distance=2+rand(3),delta=r.kind==='difference'?r.n:r.kind==='closer'?1:0;
  if(!add(r.ref,all.filter(i=>G.distances[target][i]===distance))||!add(r.other,all.filter(i=>G.distances[target][i]===distance+delta)))return null;
  for(const ref of refs)if(!landmarks.some(m=>m.s===ref.shape&&m.color===ref.color)){
@@ -218,7 +226,7 @@ function layout(anchor){
  // At least one duplicated group is necessary for the removal expedition.
  if(landmarks.length===6){const ref=refs.find(q=>q.shape!==r.ref.shape||q.color!==r.ref.color);add(ref,all)}
  let portals=[];
- if(options.portals&&!layoutFirst){const free=all.filter(i=>!occupied.has(i)&&!blocked.has(i));const a=free[rand(free.length)],far=free.filter(b=>G.distances[a][b]>=7);if(!far.length)return null;portals=[a,far[rand(far.length)]];}
+ if(options.portals&&!layoutFirst){const free=all.filter(i=>!occupied.has(i)&&!blocked.has(i)&&(!options.dryTunnels||data.terrain[i]!==0));const a=free[rand(free.length)],far=free.filter(b=>G.distances[a][b]>=7);if(!far.length)return null;portals=[a,far[rand(far.length)]];}
  return {terrain:data.terrain,landmarks,blocks,layoutTarget:target,...(portals.length?{portals}: {})};
 }
 
@@ -230,9 +238,11 @@ function layout(anchor){
   if(layoutFirst){blocks=[];blocked=new Set();keyable=all.filter(i=>data.solutionGrid.includes(coord(i)));}
   const anchor=59+rand(10),board=layout(anchor);if(!board)continue;
   if(layoutFirst){const selected=selectBlocks(board,rand,board.layoutTarget,options);if(!selected)continue;blocks=selected;blocked=new Set(blocks);keyable=all.filter(i=>!blocked.has(i)&&data.solutionGrid.includes(coord(i)));board.blocks=blocks;}
-  if(layoutFirst&&options.portals){const pair=selectPortals(board,rand,board.layoutTarget);if(!pair)continue;board.portals=pair;}
+  if(layoutFirst&&options.portals){const pair=selectPortals(board,rand,board.layoutTarget,options);if(!pair)continue;board.portals=pair;}
   delete board.layoutTarget;
   FULL=[...blocks,...(board.portals||[])].reduce((m,i)=>m&~bit(i),UNIVERSE);
+  const coveredTerrain=new Set(blocks.map(id=>board.terrain[id]));
+  active=options.excludeBlockedTerrainDistances?catalog.filter(c=>![c.rule.ref,c.rule.other].some(ref=>ref?.kind==='terrain'&&coveredTerrain.has(ref.t))):catalog;
   const ms=masks(board);if(pop(ms[anchor-1])<4)continue;
   const tasks=[],used=new Set(),fourth=normal(board,ms,3,used,anchor);if(!fourth)continue;used.add(fourth.target);
   let fail=false;

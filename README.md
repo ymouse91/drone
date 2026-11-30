@@ -6,7 +6,7 @@ Yhden pelaajan pulmapeli PC:lle ja iPadille. Paikanna kuusi kadonnutta droonia n
 
 - 24 valmista raporttia ja uusien raporttien arvonta.
 - Neljä tasoa: Helppo, Keskitaso, Haastava ja Vaikea.
-- Lentokieltoalueet, portaalit, Karttavirhe ja Häiriösignaali.
+- Lentokieltoalueet, tunnelit, Karttavirhe ja Häiriösignaali.
 - Keskeneräinen peli tallentuu samaan selaimeen.
 - Pelin voi asentaa kotinäytölle. Ensimmäisen latauksen ja offline-aineiston tallentumisen jälkeen myös raporttien arvonta toimii ilman verkkoyhteyttä.
 
